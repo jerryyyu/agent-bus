@@ -352,3 +352,7 @@ files there.
 uv tool install --editable .
 python3 -B -m unittest discover -s tests
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
