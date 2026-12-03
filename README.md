@@ -40,6 +40,10 @@ These are workflows you arrange, not bundled automations. Names such as
 `qwen-local` work unchanged; the harness needs CLI access and a way to read its
 inbox. The bus doesn't launch tasks, lock files, or grant permission to act.
 
+## Used in production
+
+Agent Bus was built for, and runs every day on, [Sheng Ji](https://github.com/jerryyyu/shengji), an open-source Sheng Ji (Tractor, 升级) card game and bot, where a Codex operator and a Claude reviewer coordinate PR reviews, launch packets and long training runs through it. Play the game on iPhone: [Sheng Ji – Play Tractor](https://apps.apple.com/app/id6833598710).
+
 ## Quick start: Codex asks Claude for a review
 
 Install with [uv](https://docs.astral.sh/uv/):
