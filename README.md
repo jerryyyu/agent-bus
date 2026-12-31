@@ -351,6 +351,8 @@ files there.
 ```sh
 uv tool install --editable .
 python3 -B -m unittest discover -s tests
+uvx ruff check src && uvx ruff format --check src
+uvx pyright
 ```
 
 ## License
