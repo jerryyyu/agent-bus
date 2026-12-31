@@ -16,3 +16,23 @@ agent-bus = "agent_bus.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "F", "E", "B", "BLE", "C4", "C90", "ANN", "ARG", "FBT", "PERF", "PL", "RET", "RUF", "SIM", "UP",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 10
+max-nested-blocks = 3
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
