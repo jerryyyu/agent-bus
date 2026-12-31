@@ -234,6 +234,32 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(rc, 2, err)
         self.assertIn("UNAVAILABLE gh:o/r:pr#7:view", out)
 
+    def test_a_malformed_pr_view_is_no_event_and_keeps_the_saved_observation(self) -> None:
+        for name in ("issues_7_comments", "pulls_7_reviews", "pulls_7_comments"):
+            self.gh(f"repos_o_r_{name}", "")
+        saved = self.root / "wait.json"
+        flags = ("--gh-repo", "o/r", "--gh-pr", "7", "--gh-state", "--state", str(saved))
+        good = json.dumps({"headRefOid": "abc", "state": "OPEN"})
+        self.gh("pr_view_7", good)
+        self.assertEqual(self.wait(*flags, "--arm", bus=False)[0], 0)
+        armed = json.loads(saved.read_text())
+        malformed = (
+            {"headRefOid": 42, "state": "OPEN"},
+            {"headRefOid": "", "state": "OPEN"},
+            {"headRefOid": "abc", "state": ["OPEN"]},
+            {"headRefOid": "abc", "state": None},
+        )
+        for view in malformed:
+            with self.subTest(view=view):
+                self.gh("pr_view_7", json.dumps(view))
+                _, out, _, _ = self.wait(*flags, "--timeout", "1", bus=False)
+                self.assertNotIn("EVENT", out)
+                self.assertEqual(json.loads(saved.read_text()), armed)
+                self.gh("pr_view_7", good)
+                rc, out, _, _ = self.wait(*flags, "--timeout", "1", bus=False)
+                self.assertEqual(rc, 1, out)
+                self.assertNotIn("EVENT", out)
+
     def test_failed_or_partial_gh_pagination_is_not_an_event(self) -> None:
         page = "".join(f"{i} codex https://x/c{i}\n" for i in range(1, 151))
         name = "repos_o_r_issues_7_comments"

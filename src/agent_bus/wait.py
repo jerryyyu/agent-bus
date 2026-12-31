@@ -211,6 +211,8 @@ def _check_outcome(check: dict[str, Any]) -> Literal["pending", "failed", "passe
 def _parse_pr_view(fields: list[str], out: bytes) -> Observation:
     try:
         view = {name: json.loads(out)[name] for name in fields}
+        if not all(type(view[k]) is str and view[k] for k in ("headRefOid", "state") if k in view):
+            raise ValueError("the head and the state must be text")
         reading: Observation = {"head": view["headRefOid"]}
         if "state" in view:
             reading["state"] = view["state"]
@@ -221,8 +223,6 @@ def _parse_pr_view(fields: list[str], out: bytes) -> Observation:
             reading["ci_complete"] = bool(outcomes) and "pending" not in outcomes
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Unavailable("gh pr view output unreadable") from exc
-    if not (reading["head"] and reading.get("state", True)):
-        raise Unavailable("gh pr view output has no head or state")
     return reading
 
 
