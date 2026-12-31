@@ -194,7 +194,7 @@ def _pr_view_source(gh: str, repo: str, number: int, args: argparse.Namespace) -
     label = f"pr#{number}"
     fields = ["headRefOid", *["state"] * args.gh_state, *["statusCheckRollup"] * args.gh_checks]
     argv = [gh, "pr", "view", str(number), "-R", repo, "--json", ",".join(fields)]
-    return Source(f"gh:{repo}:{label}:view", argv, partial(_read_pr_view, label))
+    return Source(f"gh:{repo}:{label}:view", argv, partial(_read_pr_view, label, fields))
 
 
 def _check_outcome(check: dict[str, Any]) -> Literal["pending", "failed", "passed"]:
@@ -208,9 +208,9 @@ def _check_outcome(check: dict[str, Any]) -> Literal["pending", "failed", "passe
     return "failed" if state in CI_RED_STATES else "passed"
 
 
-def _parse_pr_view(out: bytes) -> Observation:
+def _parse_pr_view(fields: list[str], out: bytes) -> Observation:
     try:
-        view = json.loads(out)
+        view = {name: json.loads(out)[name] for name in fields}
         reading: Observation = {"head": view["headRefOid"]}
         if "state" in view:
             reading["state"] = view["state"]
@@ -221,16 +221,18 @@ def _parse_pr_view(out: bytes) -> Observation:
             reading["ci_complete"] = bool(outcomes) and "pending" not in outcomes
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Unavailable("gh pr view output unreadable") from exc
-    if not reading["head"]:
-        raise Unavailable("gh pr view output has no head")
+    if not (reading["head"] and reading.get("state", True)):
+        raise Unavailable("gh pr view output has no head or state")
     return reading
 
 
-def _read_pr_view(label: str, rc: int, out: bytes, prior: Observation | None) -> Reading:
+def _read_pr_view(
+    label: str, fields: list[str], rc: int, out: bytes, prior: Observation | None
+) -> Reading:
     """The head sha, and optionally the PR state and the head's checks."""
     if rc != 0:
         raise Unavailable(f"gh exit {rc}")
-    reading = _parse_pr_view(out)
+    reading = _parse_pr_view(fields, out)
     if prior is None:
         return [], reading
     events: list[Event] = []

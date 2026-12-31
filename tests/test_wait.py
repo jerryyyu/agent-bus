@@ -224,6 +224,16 @@ class WaitTests(unittest.TestCase):
 
     # gh
 
+    def test_a_pr_view_without_a_requested_field_is_unavailable(self) -> None:
+        for name in ("issues_7_comments", "pulls_7_reviews", "pulls_7_comments"):
+            self.gh(f"repos_o_r_{name}", "")
+        self.gh("pr_view_7", json.dumps({"headRefOid": "a" * 40}))
+        rc, out, err, _ = self.wait(
+            "--gh-repo", "o/r", "--gh-pr", "7", "--gh-state",
+            "--arm", "--state", str(self.root / "wait.json"), bus=False)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("UNAVAILABLE gh:o/r:pr#7:view", out)
+
     def test_failed_or_partial_gh_pagination_is_not_an_event(self) -> None:
         page = "".join(f"{i} codex https://x/c{i}\n" for i in range(1, 151))
         name = "repos_o_r_issues_7_comments"
